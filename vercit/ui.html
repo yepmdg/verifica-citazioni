@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verifica citazioni</title>
+<style>
+:root{--font:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;--bg:#fafaf7;--fg:#1d1f24;--muted:#5d6370;--line:#e3e1d8;--card:#fff;--soft:#f2f1ec;
+--ok:#1f7a4d;--ok-bg:#e3f4ea;--warn:#8a5a00;--warn-bg:#fdf1d6;--bad:#a12a2a;--bad-bg:#fbe4e2;
+--na:#4b5563;--na-bg:#eceef1;--accent:#2f4fb5;--accent-fg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#15171b;--fg:#e8e6df;--muted:#a3a8b3;--line:#2c3038;
+--card:#1d2026;--soft:#23262d;--ok:#7fd4a6;--ok-bg:#173326;--warn:#f2c46b;--warn-bg:#3a2d10;
+--bad:#f39a93;--bad-bg:#3d1b1a;--na:#c2c7d0;--na-bg:#2a2e35;--accent:#8fa6ff;--accent-fg:#10131a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font)}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:600 28px/1.15 Georgia,"Times New Roman",serif;margin:0 0 4px}
+.sub{color:var(--muted);margin:0}
+.fonti{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;min-width:280px}
+.fonti .row{display:flex;flex-wrap:wrap;gap:4px 14px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--na);margin-right:6px;vertical-align:middle}
+.dot.ok{background:var(--ok)}.dot.ko{background:var(--bad)}.dot.wait{background:var(--line)}
+.arch{color:var(--muted);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--soft)}
+.drop b{display:block;font-size:16px;margin-bottom:2px}
+.drop span{color:var(--muted);font-size:13px}
+.or{text-align:center;color:var(--muted);font-size:13px;margin:12px 0}
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 var(--font);background:var(--bg);color:var(--fg)}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+button,.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:9px 16px;font:600 14px var(--font);cursor:pointer;text-decoration:none;display:inline-block}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button:disabled{opacity:.5;cursor:default}
+.filename{font-size:13px;color:var(--muted)}
+.err{color:var(--bad);font-size:14px;margin-top:10px;white-space:pre-wrap}
+.progress{margin-top:16px}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.ptext{font-size:13px;color:var(--muted);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0 12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.tile.active{outline:2px solid var(--accent)}
+.tile b{display:block;font-size:26px;line-height:1.1}
+.tile span{color:var(--muted);font-size:13px}
+.t-verificata b{color:var(--ok)}.t-da_controllare b{color:var(--warn)}.t-non_trovata b{color:var(--bad)}.t-non_verificabile b{color:var(--na)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-verificata{color:var(--ok);background:var(--ok-bg)}.p-da_controllare{color:var(--warn);background:var(--warn-bg)}
+.p-non_trovata{color:var(--bad);background:var(--bad-bg)}.p-non_verificabile{color:var(--na);background:var(--na-bg)}
+.cit{font-weight:600}.tipo{color:var(--muted);font-size:13px}
+.note{margin:4px 0 0;padding-left:18px;color:var(--warn);font-size:13px}
+a{color:var(--accent)}
+.legenda{color:var(--muted);font-size:13px;margin-top:16px}.legenda p{margin:2px 0}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:28px;color:var(--muted);font-size:13px}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px}
+.tab{appearance:none;border:0;background:none;padding:10px 16px;font:600 15px var(--font);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:0}
+.tab.active{color:var(--fg);border-bottom-color:var(--accent)}
+.qrow{display:flex;gap:10px;flex-wrap:wrap}
+.qrow input[type=search]{flex:1 1 320px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:16px var(--font);background:var(--bg);color:var(--fg)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px;font-size:14px}
+.filters fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0}
+.filters legend{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:0 4px}
+.filters label{display:block;margin:2px 0}
+.filters select,.filters input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:14px var(--font);background:var(--bg);color:var(--fg);margin-top:2px}
+.counts{font-size:13px;color:var(--muted);margin:16px 0 8px;display:flex;flex-wrap:wrap;gap:6px 16px}
+.counts .ko{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font:600 13px var(--font);cursor:pointer;color:var(--fg)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.res{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.res .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.org{font-size:12px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.03em}
+.res .cit{font-size:15px}.res .dt{color:var(--muted);font-size:13px}
+.res .ex{margin:6px 0 8px;font-size:14px;color:var(--fg)}
+mark{background:var(--warn-bg);color:inherit;padding:0 1px;border-radius:2px}
+.res .acts{display:flex;gap:8px;flex-wrap:wrap}
+.res .acts button,.res .acts a{padding:5px 12px;font-size:13px}
+details.cov{margin-top:14px;font-size:13px;color:var(--muted)}
+details.cov summary{cursor:pointer;font-weight:600;color:var(--fg)}
+details.cov ul{margin:6px 0 0;padding-left:18px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:var(--card);color:var(--fg)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg-h{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dlg-h h2{font:600 19px/1.25 Georgia,serif;margin:0}
+.dlg-b{padding:16px 18px;white-space:pre-wrap;font-size:14.5px;line-height:1.6}
+.massima{background:var(--soft);border-radius:8px;padding:10px 12px;margin-bottom:14px}
+.hidden{display:none}
+@media (max-width:700px){thead{display:none}table,tbody,tr,td{display:block;width:100%}
+tr{border-bottom:1px solid var(--line)}td{border:0;padding:6px 12px}tr td:first-child{padding-top:12px}
+.fonti{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Verifica citazioni</h1>
+      <p class="sub">Controlla norme e sentenze citate in un atto sulle banche dati pubbliche ufficiali.</p>
+    </div>
+    <div class="fonti" aria-live="polite">
+      <div class="row" id="fonti"></div>
+      <div class="arch" id="arch">Controllo delle fonti in corso...</div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="verifica" role="tab">Verifica citazioni</button>
+    <button class="tab" data-tab="ricerca" role="tab">Ricerca</button>
+  </nav>
+
+  <div id="tab-verifica">
+  <section class="card" id="input">
+    <input type="file" id="file" accept=".docx,.doc,.pdf,.rtf,.odt,.txt,.md,.html,.htm" hidden>
+    <div class="drop" id="drop" tabindex="0" role="button">
+      <b>Trascina qui il documento o fai clic per sceglierlo</b>
+      <span>Word (.docx, .doc), PDF, RTF, ODT o testo. Nei .docx vengono lette anche le note a piè di pagina.</span>
+    </div>
+    <div class="or">oppure incolla il testo</div>
+    <textarea id="testo" placeholder="Es.: ai sensi dell'art. 2043 c.c. e come chiarito da Cass. civ., sez. III, 12 marzo 2021, n. 6789..."></textarea>
+    <div class="actions">
+      <button class="primary" id="go">Verifica citazioni</button>
+      <span class="filename" id="fname"></span>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="progress hidden" id="prog">
+      <div class="bar"><i id="barfill"></i></div>
+      <div class="ptext" id="ptext">Avvio...</div>
+    </div>
+  </section>
+
+  <section class="hidden" id="out">
+    <div class="tiles" id="tiles"></div>
+    <div class="actions" style="margin:0 0 12px">
+      <a class="btn" id="dlhtml" href="#">Scarica report (HTML)</a>
+      <a class="btn" id="dlcsv" href="#">Scarica tabella (Excel/CSV)</a>
+      <button id="again">Nuova verifica</button>
+    </div>
+    <table>
+      <thead><tr><th>Esito</th><th>Citazione</th><th>Risultato</th><th>Fonte</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="legenda">
+      <p><b>Verificata</b>: la fonte ufficiale conferma gli estremi citati.</p>
+      <p><b>Da controllare</b>: esiste, ma qualche dettaglio (data, sezione, tipo) non coincide o è ambiguo.</p>
+      <p><b>Non trovata</b>: la fonte non contiene la norma o la decisione citata.</p>
+      <p><b>Non verificabile</b>: fonte non raggiungibile o estremi incompleti, va controllata a mano.</p>
+      <p>Il controllo è automatico e non sostituisce la lettura del provvedimento.</p>
+    </div>
+  </section>
+  </div>
+
+  <div id="tab-ricerca" class="hidden">
+    <section class="card">
+      <form id="qform" autocomplete="off">
+        <div class="qrow">
+          <input type="search" id="q" placeholder="Es.: responsabilità medica onere della prova, oppure art. 2043 c.c." aria-label="Testo da cercare">
+          <button class="primary" type="submit" id="qgo">Cerca</button>
+        </div>
+        <div class="filters">
+          <fieldset><legend>Banche dati</legend>
+            <label><input type="checkbox" name="f" value="cass" checked> Cassazione</label>
+            <label><input type="checkbox" name="f" value="cost" checked> Corte costituzionale</label>
+            <label><input type="checkbox" name="f" value="ga" checked> Consiglio di Stato e TAR</label>
+            <label><input type="checkbox" name="f" value="norma" checked> Norme citate (Normattiva)</label>
+          </fieldset>
+          <fieldset><legend>Ricerca</legend>
+            <label><input type="radio" name="mode" value="tutte" checked> Tutte le parole</label>
+            <label><input type="radio" name="mode" value="frase"> Frase esatta (Cassazione)</label>
+            <label>Anno <input type="text" id="anno" inputmode="numeric" maxlength="4" placeholder="es. 2023"></label>
+          </fieldset>
+          <fieldset><legend>Filtri per giudice</legend>
+            <label>Cassazione
+              <select id="sezc"><option value="">Tutte le sezioni</option><option value="civile">Civile</option><option value="penale">Penale</option><option value="lavoro">Lavoro</option><option value="tributaria">Tributaria</option></select></label>
+            <label>Giustizia amministrativa
+              <select id="sede"><option value="">Tutte le sedi</option><option>Consiglio di Stato</option><option value="C.G.A.R.S">C.G.A.R.S.</option></select></label>
+          </fieldset>
+          <fieldset><legend>Ordina</legend>
+            <label><input type="radio" name="ord" value="pert" checked> Per pertinenza</label>
+            <label><input type="radio" name="ord" value="data"> Più recenti prima</label>
+          </fieldset>
+        </div>
+      </form>
+      <div class="err" id="qerr"></div>
+      <div class="ptext hidden" id="qwait">Ricerca in corso nelle banche dati...</div>
+      <details class="cov">
+        <summary>Cosa trovi qui rispetto a una banca dati a pagamento (es. DeJure)</summary>
+        <ul>
+          <li>Ci sono: i testi integrali ufficiali di Cassazione (SentenzeWeb), Corte costituzionale (dal 1956), Consiglio di Stato, C.G.A.R.S. e TAR, e il testo vigente delle norme statali.</li>
+          <li>Mancano: massime redazionali e note, sentenze dei giudici di merito (Tribunali, Corti d'appello), dottrina e riviste, leggi regionali.</li>
+          <li>Cassazione: SentenzeWeb contiene soprattutto le decisioni degli ultimi anni, non tutto l'archivio storico.</li>
+          <li>Giustizia amministrativa: il portale restituisce i 60 provvedimenti più recenti per ricerca; il filtro per anno agisce solo su questi.</li>
+          <li>L'ordine "per pertinenza" è calcolato da ciascuna fonte, quindi può differire da quello di DeJure.</li>
+        </ul>
+      </details>
+    </section>
+    <section id="qout" class="hidden">
+      <div class="counts" id="qcounts"></div>
+      <div class="chips" id="qchips"></div>
+      <div class="actions" style="margin:0 0 12px"><button id="qcsv" type="button">Scarica risultati (Excel/CSV)</button></div>
+      <div id="qlist"></div>
+    </section>
+  </div>
+
+  <dialog id="reader">
+    <div class="dlg-h">
+      <div><h2 id="rtitle"></h2><div class="dt" id="rdate"></div></div>
+      <div class="actions" style="margin:0"><button id="rcopy" type="button">Copia estremi</button><a class="btn" id="rlink" target="_blank" rel="noopener">Fonte</a><button id="rclose" type="button">Chiudi</button></div>
+    </div>
+    <div class="dlg-b" id="rbody"></div>
+  </dialog>
+
+  <footer>
+    <span>Nessun dato lascia il computer, tranne le ricerche degli estremi sulle fonti pubbliche.</span>
+    <button id="quit">Chiudi app</button>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const LABEL = {verificata:"Verificata", da_controllare:"Da controllare", non_trovata:"Non trovata", non_verificabile:"Non verificabile"};
+let file = null, jobId = null, filter = null;
+
+function setFile(f){
+  file = f || null;
+  $("fname").textContent = file ? "File: " + file.name : "";
+  $("err").textContent = "";
+}
+$("drop").onclick = () => $("file").click();
+$("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
+$("file").onchange = e => setFile(e.target.files[0]);
+["dragenter","dragover"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
+$("testo").oninput = () => { if ($("testo").value.trim()) setFile(null); };
+
+function toB64(f){
+  return new Promise((ok, ko) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(",")[1]);
+    r.onerror = () => ko(r.error);
+    r.readAsDataURL(f);
+  });
+}
+
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  const testo = $("testo").value;
+  if (!file && !testo.trim()) { $("err").textContent = "Scegli un documento o incolla del testo."; return; }
+  $("go").disabled = true;
+  try {
+    const body = file ? {nome_file: file.name, file_b64: await toB64(file)} : {testo};
+    const r = await fetch("/api/avvia", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.errore || "Errore");
+    jobId = j.id;
+    $("prog").classList.remove("hidden");
+    poll();
+  } catch (e) {
+    $("err").textContent = e.message;
+    $("go").disabled = false;
+  }
+};
+
+async function poll(){
+  const r = await fetch("/api/stato/" + jobId);
+  const j = await r.json();
+  const pct = j.totali ? Math.round(100 * j.fatte / j.totali) : (j.finito ? 100 : 3);
+  $("barfill").style.width = pct + "%";
+  $("ptext").textContent = j.totali
+    ? `${j.fatte}/${j.totali} citazioni verificate (${pct}%)`
+    : "Lettura del documento e ricerca delle citazioni...";
+  if (!j.finito) { setTimeout(poll, 700); return; }
+  $("go").disabled = false;
+  if (j.errore) { $("err").textContent = "Errore durante la verifica: " + j.errore; return; }
+  if (!j.conteggio) {
+    $("prog").classList.add("hidden");
+    $("err").textContent = "Nessuna citazione riconosciuta. Formati riconosciuti: \"art. 2043 c.c.\", \"art. 5 l. 241/1990\", \"Cass. civ., sez. III, n. 6789/2021\", \"Corte cost., sent. n. 242/2019\", \"Cons. Stato, sez. IV, n. 5268/2026\", \"TAR Lazio, Roma, n. 2695/2021\".";
+    return;
+  }
+  showResults(j);
+}
+
+function showResults(j){
+  $("input").classList.add("hidden");
+  $("out").classList.remove("hidden");
+  $("rows").innerHTML = j.righe;
+  $("tiles").innerHTML = Object.entries(j.riepilogo).map(([k,v]) =>
+    `<button class="tile t-${k}" data-k="${k}"><b>${v}</b><span>${LABEL[k]}</span></button>`).join("");
+  document.querySelectorAll(".tile").forEach(t => t.onclick = () => {
+    filter = filter === t.dataset.k ? null : t.dataset.k;
+    document.querySelectorAll(".tile").forEach(x => x.classList.toggle("active", x.dataset.k === filter));
+    document.querySelectorAll("#rows tr").forEach(tr => tr.classList.toggle("hidden", !!filter && tr.dataset.stato !== filter));
+  });
+  $("dlhtml").href = `/api/report/${jobId}.html`;
+  $("dlcsv").href = `/api/report/${jobId}.csv`;
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+$("again").onclick = () => {
+  $("out").classList.add("hidden");
+  $("input").classList.remove("hidden");
+  $("prog").classList.add("hidden");
+  $("barfill").style.width = "0";
+  $("testo").value = ""; setFile(null); $("file").value = ""; filter = null;
+};
+
+$("quit").onclick = async () => {
+  try { await fetch("/api/chiudi", {method:"POST", body:"{}"}); } catch (e) {}
+  document.body.innerHTML = '<div class="wrap"><h1>App chiusa</h1><p class="sub">Puoi chiudere questa scheda.</p></div>';
+};
+
+async function fonti(){
+  try {
+    const j = await (await fetch("/api/fonti")).json();
+    $("fonti").innerHTML = Object.values(j.fonti).map(f =>
+      `<span><i class="dot ${f.ok === null ? "wait" : f.ok ? "ok" : "ko"}"></i>${f.nome}</span>`).join("");
+    const a = j.archivio_cost;
+    let t = a.aggiornato_al ? `Archivio Corte costituzionale aggiornato al ${a.aggiornato_al}` : "Archivio Corte costituzionale non ancora scaricato";
+    if (a.ultima) t += `, ultima: ${a.ultima}`;
+    if (a.messaggio) t += `. ${a.messaggio}`;
+    const ko = Object.values(j.fonti).filter(f => f.ok === false).map(f => f.nome);
+    if (ko.length) t += ` | Non raggiungibili: ${ko.join(", ")} (quelle citazioni risulteranno "non verificabili").`;
+    $("arch").textContent = t;
+    const pending = a.in_corso || Object.values(j.fonti).some(f => f.ok === null);
+    setTimeout(fonti, pending ? 1500 : 30000);
+  } catch (e) { /* app chiusa */ }
+}
+fonti();
+
+// ---------- Schede ----------
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  $("tab-verifica").classList.toggle("hidden", t.dataset.tab !== "verifica");
+  $("tab-ricerca").classList.toggle("hidden", t.dataset.tab !== "ricerca");
+  if (t.dataset.tab === "ricerca") $("q").focus();
+});
+
+// ---------- Ricerca ----------
+const FONTE = {cass:"Cassazione", cost:"Corte costituzionale", ga:"Giustizia amministrativa", norma:"Normattiva"};
+const TAR = ["Ancona","Aosta","Bari","Bologna","Bolzano","Brescia","Cagliari","Campobasso","Catania","Catanzaro","Firenze","Genova","L'Aquila","Latina","Lecce","Milano","Napoli","Palermo","Parma","Perugia","Pescara","Potenza","Reggio Calabria","Roma","Salerno","Torino","Trento","Trieste","Venezia"];
+$("sede").insertAdjacentHTML("beforeend", TAR.map(c => `<option value="${c}">TAR ${c}</option>`).join(""));
+let qres = [], qfilter = null, qterms = [];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dkey = d => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(d || ""); return m ? +(m[3] + m[2].padStart(2,"0") + m[1].padStart(2,"0")) : 0; };
+const citKey = c => { const m = /n\. (\d+)\/(\d{4})/.exec(c || ""); return m ? +(m[2] + m[1].padStart(6,"0")) : 0; };
+
+$("qform").onsubmit = async e => {
+  e.preventDefault();
+  $("qerr").textContent = "";
+  const fonti = [...document.querySelectorAll("input[name=f]:checked")].map(x => x.value);
+  if (!fonti.length) { $("qerr").textContent = "Scegli almeno una banca dati."; return; }
+  const body = {query: $("q").value, fonti, frase: document.querySelector("input[name=mode]:checked").value === "frase",
+                anno: $("anno").value, sezione_cass: $("sezc").value, sede_ga: $("sede").value};
+  $("qgo").disabled = true; $("qwait").classList.remove("hidden");
+  try {
+    const r = await fetch("/api/cerca", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.errore || "Errore");
+    qres = j.risultati; qfilter = null;
+    qterms = j.query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+    renderCounts(j.fonti); renderList();
+    $("qout").classList.remove("hidden");
+  } catch (err) { $("qerr").textContent = err.message; }
+  finally { $("qgo").disabled = false; $("qwait").classList.add("hidden"); }
+};
+document.querySelectorAll("input[name=ord]").forEach(x => x.onchange = () => renderList());
+
+function renderCounts(f){
+  $("qcounts").innerHTML = Object.entries(f).map(([k,v]) => v.errore
+    ? `<span class="ko">${FONTE[k]}: ${esc(v.errore)}</span>`
+    : `<span>${FONTE[k]}: ${k === "norma" ? v.totale + " articoli" : (v.totale ?? 0).toLocaleString("it-IT") + " risultati" + (v.mostrati < v.totale ? ` (mostrati ${v.mostrati})` : "")}</span>`).join("");
+  const keys = [...new Set(qres.map(r => r.fonte))];
+  $("qchips").innerHTML = `<button class="chip active" data-k="">Tutte (${qres.length})</button>` +
+    keys.map(k => `<button class="chip" data-k="${k}">${FONTE[k]} (${qres.filter(r => r.fonte === k).length})</button>`).join("");
+  document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+    qfilter = c.dataset.k || null;
+    document.querySelectorAll(".chip").forEach(x => x.classList.toggle("active", x === c));
+    renderList();
+  });
+}
+
+function renderList(){
+  let list = qres.filter(r => !qfilter || r.fonte === qfilter);
+  if (document.querySelector("input[name=ord]:checked").value === "data")
+    list = [...list].sort((a,b) => (dkey(b.data) || citKey(b.citazione)) - (dkey(a.data) || citKey(a.citazione)));
+  else
+    list = [...list].sort((a,b) => (a.fonte === "norma" ? -1 : 0) - (b.fonte === "norma" ? -1 : 0) || a.ordine - b.ordine);
+  $("qlist").innerHTML = list.length ? list.map(r => `<article class="res">
+      <div class="top"><span class="org">${esc(r.organo)}</span><span class="cit"><b>${esc(r.citazione)}</b></span><span class="dt">${esc(r.data)}</span></div>
+      <div class="ex">${r.estratto || "<span class='dt'>Nessun estratto disponibile.</span>"}</div>
+      <div class="acts">${r.doc_id ? `<button type="button" data-f="${r.fonte}" data-id="${esc(r.doc_id)}">Leggi testo integrale</button>` : ""}
+      ${r.link ? `<a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Apri sulla fonte</a>` : ""}</div></article>`).join("")
+    : "<p class='dt'>Nessun risultato. Prova con meno parole o togli i filtri.</p>";
+  document.querySelectorAll(".res button[data-id]").forEach(b => b.onclick = () => openText(b.dataset.f, b.dataset.id, b));
+}
+
+function highlight(text){
+  let h = esc(text);
+  for (const t of qterms) {
+    const safe = esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    h = h.replace(new RegExp(`(${safe})`, "gi"), "<mark>$1</mark>");
+  }
+  return h;
+}
+
+async function openText(fonte, id, btn){
+  const old = btn.textContent; btn.textContent = "Apertura..."; btn.disabled = true;
+  try {
+    const r = await fetch(`/api/testo?fonte=${encodeURIComponent(fonte)}&id=${encodeURIComponent(id)}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.errore || "Errore");
+    $("rtitle").textContent = j.titolo || "";
+    $("rdate").textContent = j.data ? "Depositata/pubblicata: " + j.data : "";
+    $("rbody").innerHTML = (j.massima ? `<div class="massima"><b>Massima / dispositivo</b>\n${highlight(j.massima)}</div>` : "") + highlight(j.testo || "Testo non disponibile.");
+    $("rlink").href = j.link || "#";
+    $("reader").showModal();
+    const first = $("rbody").querySelector("mark"); if (first) first.scrollIntoView({block:"center"});
+  } catch (err) {
+    $("rtitle").textContent = "Testo non disponibile";
+    $("rdate").textContent = "";
+    $("rbody").textContent = err.message + "\n\nPuoi aprirlo direttamente con il pulsante \"Fonte\".";
+    $("rlink").href = fonte === "ga" ? id : "#";
+    $("reader").showModal();
+  }
+  finally { btn.textContent = old; btn.disabled = false; }
+}
+$("rclose").onclick = () => $("reader").close();
+$("rcopy").onclick = () => navigator.clipboard.writeText($("rtitle").textContent).then(() => { $("rcopy").textContent = "Copiato"; setTimeout(() => $("rcopy").textContent = "Copia estremi", 1500); });
+
+$("qcsv").onclick = () => {
+  const rows = [["fonte","organo","estremi","data","estratto","link"]].concat(qres.map(r =>
+    [FONTE[r.fonte], r.organo, r.citazione, r.data, r.estratto.replace(/<[^>]+>/g, "").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&"), r.link || ""]));
+  const csv = "\ufeff" + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "ricerca_" + $("q").value.slice(0, 40).replace(/[^\w]+/g, "_") + ".csv";
+  a.click();
+};
+</script>
+</body>
+</html>
